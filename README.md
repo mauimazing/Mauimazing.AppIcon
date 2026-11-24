@@ -5,12 +5,14 @@
 [![.NET MAUI 10](https://img.shields.io/badge/.NET%20MAUI-10-512BD4.svg)](https://dotnet.microsoft.com/apps/maui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/mauimazing/Mauimazing.AppIcon/blob/main/LICENSE)
 
-Alternate app icons for .NET MAUI. One `IAppIconSwitcher` API to switch the home screen icon of your app at runtime, for seasonal, themed or premium icons, on Android and iOS.
+Alternate app icons for .NET MAUI. One `IAppIconSwitcher` API to switch the home screen icon of your app at runtime, for seasonal, themed or premium icons. It works on iOS today, and Android is next on the [roadmap](#roadmap).
 
 ## Features
 
 - **One API for every platform.** Shared code uses `IAppIconSwitcher` and needs no `#if` blocks.
+- **Icons declared once.** One `MauimazingAlternateIcon` item in the project file for each icon. The package tells the platform build about it.
 - **Support detection.** `IsSupported` tells you whether the app can change its icon on the device, so you only show an icon picker where it works.
+- **Checked names.** `AvailableIcons` lists the icons that the app declares, and `SetIconAsync` only passes those names to the system.
 - **Dependency injection or static access.** Register with `UseMauimazingAppIcon()` and inject `IAppIconSwitcher`, or use `AppIconSwitcher.Default`.
 - **No third-party dependencies.** The package depends only on .NET MAUI and is MIT licensed.
 - **Native AOT and trimming compatible.** The AOT and trimming analyzers run on every build.
@@ -35,22 +37,107 @@ builder
     .UseMauimazingAppIcon();
 ```
 
-Then inject `IAppIconSwitcher` wherever you need it:
+Then [declare your icons](#declare-your-icons), inject `IAppIconSwitcher` wherever you need it, and switch the icon:
 
 ```csharp
 public class SettingsViewModel(IAppIconSwitcher appIconSwitcher)
 {
     public bool ShowIconPicker => appIconSwitcher.IsSupported;
+
+    public IReadOnlyList<string> Icons => appIconSwitcher.AvailableIcons;
+
+    public Task UseIconAsync(string name) => appIconSwitcher.SetIconAsync(name);
+
+    public Task UsePrimaryIconAsync() => appIconSwitcher.SetIconAsync(null);
 }
 ```
 
-If you don't use dependency injection, use the static `AppIconSwitcher.Default` instead.
+If you don't use dependency injection, use the static `AppIconSwitcher.Default` instead:
+
+```csharp
+await AppIconSwitcher.Default.SetIconAsync("sunset");
+```
+
+## Declare your icons
+
+An app can only switch to icons that are part of the app, so you declare them at build time.
+
+1. Add one `MauimazingAlternateIcon` item for each alternate icon to the project file of your app. The primary icon of the app needs no item.
+
+   ```xml
+   <ItemGroup>
+       <MauimazingAlternateIcon Include="sunset" />
+       <MauimazingAlternateIcon Include="forest" />
+   </ItemGroup>
+   ```
+
+   A name starts with a lowercase letter and has only lowercase letters, digits and underscores, like the names of .NET MAUI images. Other names fail the build with the error `MMAI0001`.
+
+2. On iOS, add an app icon set with the same name to an asset catalog in `Platforms/iOS`. A 1024×1024 PNG is enough, because the build creates the other sizes:
+
+   ```text
+   Platforms/iOS/AppIcons.xcassets/
+       Contents.json
+       sunset.appiconset/
+           Contents.json
+           sunset.png
+   ```
+
+   `Contents.json` of the catalog:
+
+   ```json
+   {
+     "info" : { "author" : "xcode", "version" : 1 }
+   }
+   ```
+
+   `Contents.json` of the icon set:
+
+   ```json
+   {
+     "images" : [
+       { "filename" : "sunset.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
+     ],
+     "info" : { "author" : "xcode", "version" : 1 }
+   }
+   ```
+
+The package adds the icon sets to the app and lists them in `Info.plist` under `CFBundleAlternateIcons`. You don't edit `Info.plist` yourself. When an item has no icon set of the same name, the iOS build fails with "Can't find the AlternateAppIcon".
+
+## Switch the icon
+
+`SetIconAsync` takes the name of one of the `AvailableIcons`, or `null` for the primary icon of the app. `CurrentIcon` is the name of the icon that the app shows, or `null` for the primary icon. The system remembers the icon, so it's the same after the app restarts.
+
+```csharp
+if (appIconSwitcher.IsSupported && appIconSwitcher.CurrentIcon != "sunset")
+{
+    await appIconSwitcher.SetIconAsync("sunset");
+}
+```
+
+- **iOS tells the user.** iOS shows an alert for every change, which the app can neither hide nor change. The task completes when the user has closed the alert. Until then, `CurrentIcon` is the icon from before the change.
+- **The app has to be active.** iOS only changes the icon of an app that is active in the foreground, so call `SetIconAsync` from something the user does, not while the app starts.
+- **One change at a time.** A second call while a change is in progress throws `InvalidOperationException`.
+- **No change, no alert.** When the name is already the current icon, `SetIconAsync` does nothing.
+- **Any thread.** You can call `SetIconAsync` and read the properties from any thread.
+
+### Errors
+
+`SetIconAsync` reports every error through the task that it returns.
+
+| Exception | What happened |
+| --- | --- |
+| `ArgumentException` | The app declares no alternate icon with that name |
+| `FeatureNotSupportedException` | The app can't change its icon on this device. `IsSupported` is `false` |
+| `InvalidOperationException` | Another change is still in progress, or the app isn't active in the foreground |
+| `AppIconException` | The system couldn't change the icon. The message has the reason that the system gave |
+| `OperationCanceledException` | The `CancellationToken` was canceled before the plugin asked the system. A change that the system has started can't be canceled |
 
 ## Platform support
 
 | Platform     | Minimum version | Alternate app icons                  |
 | ------------ | --------------- | ------------------------------------ |
-| Android      | API 21          | Launcher entries (`activity-alias`)  |
+| Android      | API 21          | Not supported yet                    |
 | iOS          | 15.0            | `UIApplication.setAlternateIconName` |
 | Mac Catalyst | 15.0            | None                                 |
 | Windows      | 10.0.17763.0    | None                                 |
@@ -58,7 +145,7 @@ If you don't use dependency injection, use the static `AppIconSwitcher.Default` 
 Check `IAppIconSwitcher.IsSupported` before you show an icon picker:
 
 - **iOS:** `false` until the app declares at least one alternate icon.
-- **Android:** always `true`.
+- **Android:** `false` until the plugin supports Android.
 - **Mac Catalyst:** `false`, because macOS reports that Mac Catalyst apps can't change their icon.
 - **Windows:** always `false`.
 
@@ -75,11 +162,11 @@ The [sample README](https://github.com/mauimazing/Mauimazing.AppIcon/blob/main/s
 
 ## Roadmap
 
-- [ ] Declare alternate icons once with a `MauimazingAlternateIcon` MSBuild item
-- [ ] Switch icons on iOS with `SetIconAsync`
+- [x] Declare alternate icons once with a `MauimazingAlternateIcon` MSBuild item
+- [x] Switch icons on iOS with `SetIconAsync`
+- [x] `CurrentIcon` and `AvailableIcons`
+- [x] Sample app with three icons
 - [ ] Switch icons on Android with generated `activity-alias` entries
-- [ ] `CurrentIcon` and `AvailableIcons`
-- [ ] Sample app with three icons
 - [ ] Generate the icon sizes from an SVG with the .NET MAUI icon pipeline
 
 ## Versioning and releases

@@ -1,3 +1,5 @@
+using Microsoft.Maui.ApplicationModel;
+
 namespace Mauimazing.AppIcon.Tests;
 
 public sealed class AppIconSwitcherTests : IDisposable
@@ -39,8 +41,40 @@ public sealed class AppIconSwitcherTests : IDisposable
 		Assert.Same(fake, services.GetRequiredService<IAppIconSwitcher>());
 	}
 
+	[Fact]
+	public void Default_OnPlatformNeutralTarget_HasNoIcons()
+	{
+		Assert.Empty(AppIconSwitcher.Default.AvailableIcons);
+		Assert.Null(AppIconSwitcher.Default.CurrentIcon);
+	}
+
+	[Theory]
+	[InlineData("sunset")]
+	[InlineData(null)]
+	public async Task SetIconAsync_OnPlatformNeutralTarget_ThrowsFeatureNotSupported(string? name) =>
+		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
+			AppIconSwitcher.Default.SetIconAsync(name, TestContext.Current.CancellationToken));
+
+	[Fact]
+	public async Task SetIconAsync_CanceledToken_ReturnsCanceledTask()
+	{
+		using var cancellationTokenSource = new CancellationTokenSource();
+		await cancellationTokenSource.CancelAsync();
+
+		var task = AppIconSwitcher.Default.SetIconAsync("sunset", cancellationTokenSource.Token);
+
+		Assert.True(task.IsCanceled);
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+	}
+
 	private sealed class FakeAppIconSwitcher : IAppIconSwitcher
 	{
 		public bool IsSupported => true;
+
+		public IReadOnlyList<string> AvailableIcons => [];
+
+		public string? CurrentIcon => null;
+
+		public Task SetIconAsync(string? name, CancellationToken cancellationToken = default) => Task.CompletedTask;
 	}
 }

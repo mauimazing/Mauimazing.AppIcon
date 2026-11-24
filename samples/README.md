@@ -4,16 +4,21 @@ A small .NET MAUI app for Android and iOS that shows how to use Mauimazing.AppIc
 
 ## What it shows
 
-- **Icon switching support:** whether the app can change its icon on the device (`IAppIconSwitcher.IsSupported`), with a reason, for example "iOS only lets an app change its icon when the app declares at least one alternate icon".
+- **Icon switching support:** whether the app can change its icon on the device (`IAppIconSwitcher.IsSupported`), with a reason when it can't.
+- **Icons:** the primary icon and the three alternate icons that the app declares (`AvailableIcons`), which one the app shows (`CurrentIcon`), and a button for each that switches to it (`SetIconAsync`).
 - **API:** the calls the app makes and what they return on this device: the injected `IAppIconSwitcher`, the static `AppIconSwitcher.Default`, and a check that both return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
-The interesting code is in two files:
+The interesting code is in these places:
 
 | File | What it does |
 | ---- | ------------ |
+| [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items |
+| [`Platforms/iOS/AppIcons.xcassets`](Mauimazing.AppIcon.Sample/Platforms/iOS/AppIcons.xcassets) | Has one app icon set for each alternate icon, each with a 1024×1024 PNG |
 | [`MauiProgram.cs`](Mauimazing.AppIcon.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingAppIcon()` |
-| [`MainViewModel.cs`](Mauimazing.AppIcon.Sample/MainViewModel.cs) | Gets `IAppIconSwitcher` injected and reads `IsSupported` |
+| [`MainViewModel.cs`](Mauimazing.AppIcon.Sample/MainViewModel.cs) | Gets `IAppIconSwitcher` injected, lists the icons and switches between them |
+
+On Android, the app only shows that the plugin doesn't switch icons there yet.
 
 ## Requirements
 
@@ -50,7 +55,7 @@ The app opens in the default simulator. To pick a different one, find its UDID w
 
 ## Using the plugin in your own app
 
-The sample uses a project reference so it always builds against the latest library source. In your own app, install the NuGet package instead:
+The sample uses a project reference so it always builds against the latest library source, and imports the build targets of the package by hand at the end of its project file. In your own app, install the NuGet package instead, which brings the build targets along:
 
 ```shell
 dotnet add package Mauimazing.AppIcon

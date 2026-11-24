@@ -1,0 +1,60 @@
+<Project>
+
+	<!--
+		Alternate app icons are declared once in the app project, for every platform:
+
+		  <MauimazingAlternateIcon Include="winter" />
+
+		iOS: each item becomes an AlternateAppIcon item of the iOS SDK. The build then adds the app icon set of that name
+		from the asset catalogs of the app and lists it under CFBundleAlternateIcons in Info.plist.
+	-->
+	<PropertyGroup>
+		<_MauimazingAppIconPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_MauimazingAppIconPlatform>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(_MauimazingAppIconPlatform)' == 'ios'">
+		<AlternateAppIcon Include="@(MauimazingAlternateIcon)" />
+	</ItemGroup>
+
+	<!-- The same name has to work as an asset name on every platform, so it follows the rule of .NET MAUI image names. -->
+	<Target Name="_MauimazingValidateAlternateIcons"
+			BeforeTargets="BeforeBuild"
+			Condition="'@(MauimazingAlternateIcon)' != ''">
+		<Error Code="MMAI0001"
+			   Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(MauimazingAlternateIcon.Identity)', '^[a-z][a-z0-9_]*$'))"
+			   Text="The alternate icon name '%(MauimazingAlternateIcon.Identity)' isn't valid. A name starts with a lowercase letter and has only lowercase letters, digits and underscores." />
+	</Target>
+
+	<!--
+		The iOS SDK compiles the asset catalogs again only when an image asset or the app manifest changes, not when the
+		list of alternate icons changes. This target writes the list into a partial app manifest that adds no keys, so
+		that a changed list changes the app manifest and the icons in the app always match the project file.
+	-->
+	<PropertyGroup Condition="'$(_MauimazingAppIconPlatform)' == 'ios'">
+		<CollectAppManifestsDependsOn>
+			$(CollectAppManifestsDependsOn);
+			_MauimazingWriteAlternateIconManifest
+		</CollectAppManifestsDependsOn>
+	</PropertyGroup>
+
+	<Target Name="_MauimazingWriteAlternateIconManifest" Condition="'$(_MauimazingAppIconPlatform)' == 'ios'">
+		<PropertyGroup>
+			<_MauimazingAlternateIconManifest>$(IntermediateOutputPath)Mauimazing.AppIcon.plist</_MauimazingAlternateIconManifest>
+			<_MauimazingAlternateIconList>@(MauimazingAlternateIcon, ' ')</_MauimazingAlternateIconList>
+		</PropertyGroup>
+		<ItemGroup>
+			<_MauimazingAlternateIconManifestLine Include="&lt;%3Fxml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;%3F&gt;" />
+			<_MauimazingAlternateIconManifestLine Include="&lt;!-- Alternate icons: $(_MauimazingAlternateIconList) --&gt;" />
+			<_MauimazingAlternateIconManifestLine Include="&lt;plist version=&quot;1.0&quot;&gt;&lt;dict/&gt;&lt;/plist&gt;" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_MauimazingAlternateIconManifest)"
+						  Lines="@(_MauimazingAlternateIconManifestLine)"
+						  Overwrite="true"
+						  WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<PartialAppManifest Include="$(_MauimazingAlternateIconManifest)" />
+			<FileWrites Include="$(_MauimazingAlternateIconManifest)" />
+		</ItemGroup>
+	</Target>
+
+</Project>

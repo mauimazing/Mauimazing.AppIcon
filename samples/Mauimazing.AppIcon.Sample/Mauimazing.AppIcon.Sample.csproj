@@ -30,6 +30,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- One item for each alternate icon. On iOS, the name is an app icon set in Platforms/iOS/AppIcons.xcassets. -->
+		<MauimazingAlternateIcon Include="forest" />
+		<MauimazingAlternateIcon Include="midnight" />
+		<MauimazingAlternateIcon Include="sunset" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 	</ItemGroup>
@@ -41,5 +48,8 @@
 		-->
 		<ProjectReference Include="..\..\src\Mauimazing.AppIcon\Mauimazing.AppIcon.csproj" />
 	</ItemGroup>
+
+	<!-- The NuGet package brings its build targets along. A project reference doesn't, so the sample imports them here. -->
+	<Import Project="..\..\src\Mauimazing.AppIcon\buildTransitive\Mauimazing.AppIcon.targets" />
 
 </Project>

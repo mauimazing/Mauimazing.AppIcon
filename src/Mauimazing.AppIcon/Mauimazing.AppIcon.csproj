@@ -27,6 +27,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- NuGet imports these targets into every app that references the package, directly or through another project. -->
+		<None Include="buildTransitive\Mauimazing.AppIcon.targets" Pack="true" PackagePath="buildTransitive" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.Maui.ApplicationModel" />
 		<Using Include="Microsoft.Maui.Hosting" />
 	</ItemGroup>
 
