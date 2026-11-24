@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and pack
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          workloads: maui
+
+      - name: Test
+        run: dotnet test --project tests/Mauimazing.AppIcon.Tests/Mauimazing.AppIcon.Tests.csproj -c Release
+
+      - name: Pack
+        run: dotnet pack src/Mauimazing.AppIcon/Mauimazing.AppIcon.csproj -c Release -o artifacts
+
+      - name: Build sample app (Android)
+        run: dotnet build samples/Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj -c Release -f net10.0-android

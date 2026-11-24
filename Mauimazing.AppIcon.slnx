@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/release.yml" />
+    <File Path=".release-please-manifest.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+    <File Path="release-please-config.json" />
+    <File Path="src/Directory.Build.props" />
+    <File Path="src/Directory.Build.targets" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj">
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Mauimazing.AppIcon/Mauimazing.AppIcon.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mauimazing.AppIcon.Tests/Mauimazing.AppIcon.Tests.csproj" />
+  </Folder>
+</Solution>
