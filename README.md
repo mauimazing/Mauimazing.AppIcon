@@ -123,7 +123,7 @@ if (appIconSwitcher.IsSupported && appIconSwitcher.CurrentIcon != "sunset")
 
 ### Errors
 
-`SetIconAsync` reports every error through the task that it returns.
+`SetIconAsync` throws `ArgumentException` straight from the call, before it looks at the `CancellationToken`. Every other error comes through the task that it returns. With `await`, you catch both in the same place.
 
 | Exception | What happened |
 | --- | --- |
