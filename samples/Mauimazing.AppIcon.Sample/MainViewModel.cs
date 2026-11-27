@@ -105,7 +105,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 		if (platform == DevicePlatform.Android)
 		{
-			return "The plugin doesn't switch icons on Android yet.";
+			return isSupported
+				? "This app declares alternate icons, so it has one home screen entry for each icon and can switch between them."
+				: "The plugin only switches icons on Android when the app declares at least one alternate icon.";
 		}
 
 		return isSupported

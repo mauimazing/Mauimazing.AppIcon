@@ -7,6 +7,9 @@
 
 		iOS: each item becomes an AlternateAppIcon item of the iOS SDK. The build then adds the app icon set of that name
 		from the asset catalogs of the app and lists it under CFBundleAlternateIcons in Info.plist.
+
+		Android: the launcher entry of the app moves from its launcher activity to activity-alias elements in the app
+		manifest, one for the primary icon and one for each item. The alias of an item shows the icon @mipmap/<name>.
 	-->
 	<PropertyGroup>
 		<_MauimazingAppIconPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_MauimazingAppIconPlatform>
@@ -55,6 +58,164 @@
 			<PartialAppManifest Include="$(_MauimazingAlternateIconManifest)" />
 			<FileWrites Include="$(_MauimazingAlternateIconManifest)" />
 		</ItemGroup>
+	</Target>
+
+	<!--
+		Android shows one launcher icon for each enabled component that has a launcher intent filter, and an app can
+		enable and disable its own components. The targets below write a manifest overlay for the manifest merger. The
+		overlay takes the launcher intent filter away from the launcher activity and gives it to the aliases:
+
+		  mauimazing.appicon.primary             enabled, shows the icon of the app
+		  mauimazing.appicon.alternate.<name>    disabled, shows @mipmap/<name>
+
+		The library enables exactly one of them at runtime. The activity itself is never disabled, so explicit intents
+		for it keep working whichever icon the app shows.
+
+		The name of the launcher activity is only known after the SDK has generated the app manifest, and the overlay
+		has to exist before the manifest merger runs. The SDK has no public extension point in between, so the first
+		target hooks onto two internal targets. The second target uses the public AfterGenerateAndroidManifest property
+		and fails the build when the aliases are missing from the final manifest, so that a change of the internal
+		targets can't go unnoticed.
+	-->
+	<PropertyGroup Condition="'$(_MauimazingAppIconPlatform)' == 'android'">
+		<_MauimazingAndroidNamespace>&lt;Namespace Prefix="android" Uri="http://schemas.android.com/apk/res/android" /&gt;</_MauimazingAndroidNamespace>
+		<_MauimazingLauncherFilterQuery>intent-filter[action/@android:name='android.intent.action.MAIN' and category/@android:name='android.intent.category.LAUNCHER']</_MauimazingLauncherFilterQuery>
+		<_MauimazingPrimaryAlias>mauimazing.appicon.primary</_MauimazingPrimaryAlias>
+		<_MauimazingAlternateAliasPrefix>mauimazing.appicon.alternate.</_MauimazingAlternateAliasPrefix>
+		<AfterGenerateAndroidManifest>
+			$(AfterGenerateAndroidManifest);
+			_MauimazingCheckLauncherAliases
+		</AfterGenerateAndroidManifest>
+	</PropertyGroup>
+
+	<Target Name="_MauimazingWriteLauncherAliasOverlay"
+			AfterTargets="_GenerateJavaStubs"
+			BeforeTargets="_ManifestMerger"
+			Condition="'$(_MauimazingAppIconPlatform)' == 'android' and '$(AndroidApplication)' == 'true' and '@(MauimazingAlternateIcon)' != ''">
+		<PropertyGroup>
+			<_MauimazingGeneratedManifest>$(IntermediateOutputPath)AndroidManifest.xml</_MauimazingGeneratedManifest>
+			<_MauimazingMergedManifest>$(IntermediateOutputPath)android\AndroidManifest.xml</_MauimazingMergedManifest>
+			<_MauimazingLauncherAliasOverlay>$(IntermediateOutputPath)Mauimazing.AppIcon.AndroidManifest.xml</_MauimazingLauncherAliasOverlay>
+		</PropertyGroup>
+
+		<Error Code="MMAI0002"
+			   Condition="'$(AndroidManifestMerger)' != 'manifestmerger.jar'"
+			   Text="Alternate app icons need the manifest merger of the Android SDK. Remove the AndroidManifestMerger property from the project, or set it to 'manifestmerger.jar'." />
+
+		<XmlPeek XmlInputPath="$(_MauimazingGeneratedManifest)"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity[$(_MauimazingLauncherFilterQuery)]/@android:name">
+			<Output TaskParameter="Result" ItemName="_MauimazingLauncherActivity" />
+		</XmlPeek>
+
+		<Error Code="MMAI0003"
+			   Condition="'@(_MauimazingLauncherActivity->Count())' == '0'"
+			   Text="Alternate app icons need a launcher activity, and the app has none. Set MainLauncher = true in the Activity attribute of the main activity." />
+		<Error Code="MMAI0004"
+			   Condition="'@(_MauimazingLauncherActivity->Count())' &gt; '1'"
+			   Text="Alternate app icons need exactly one launcher activity, and the app has more than one: @(_MauimazingLauncherActivity, ', ')." />
+
+		<XmlPeek XmlInputPath="$(_MauimazingGeneratedManifest)"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity/$(_MauimazingLauncherFilterQuery)">
+			<Output TaskParameter="Result" ItemName="_MauimazingLauncherFilter" />
+		</XmlPeek>
+
+		<PropertyGroup>
+			<_MauimazingLauncherActivityName>@(_MauimazingLauncherActivity)</_MauimazingLauncherActivityName>
+			<_MauimazingLauncherFilters>@(_MauimazingLauncherFilter, '')</_MauimazingLauncherFilters>
+			<_MauimazingRemovedLauncherFilters>$(_MauimazingLauncherFilters.Replace('&lt;intent-filter', '&lt;intent-filter tools:node=&quot;remove&quot;'))</_MauimazingRemovedLauncherFilters>
+			<_MauimazingAliasAttributes>android:targetActivity=&quot;$(_MauimazingLauncherActivityName)&quot; android:exported=&quot;true&quot;</_MauimazingAliasAttributes>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_MauimazingOverlayLine Include="&lt;%3Fxml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;%3F&gt;" />
+			<_MauimazingOverlayLine Include="&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:tools=&quot;http://schemas.android.com/tools&quot;&gt;" />
+			<_MauimazingOverlayLine Include="&lt;application&gt;" />
+			<_MauimazingOverlayLine Include="&lt;activity android:name=&quot;$(_MauimazingLauncherActivityName)&quot;&gt;" />
+			<_MauimazingOverlayLine Include="$([MSBuild]::Escape('$(_MauimazingRemovedLauncherFilters)'))" />
+			<_MauimazingOverlayLine Include="&lt;/activity&gt;" />
+			<_MauimazingOverlayLine Include="&lt;activity-alias android:name=&quot;$(_MauimazingPrimaryAlias)&quot; android:enabled=&quot;true&quot; $(_MauimazingAliasAttributes)&gt;" />
+			<_MauimazingOverlayLine Include="$([MSBuild]::Escape('$(_MauimazingLauncherFilters)'))" />
+			<_MauimazingOverlayLine Include="&lt;/activity-alias&gt;" />
+			<_MauimazingOverlayLine Include="&lt;activity-alias android:name=&quot;$(_MauimazingAlternateAliasPrefix)%(MauimazingAlternateIcon.Identity)&quot; android:enabled=&quot;false&quot; android:icon=&quot;@mipmap/%(MauimazingAlternateIcon.Identity)&quot; $(_MauimazingAliasAttributes)&gt;;$([MSBuild]::Escape('$(_MauimazingLauncherFilters)'));&lt;/activity-alias&gt;" />
+			<_MauimazingOverlayLine Include="&lt;/application&gt;" />
+			<_MauimazingOverlayLine Include="&lt;/manifest&gt;" />
+		</ItemGroup>
+
+		<WriteLinesToFile File="$(_MauimazingLauncherAliasOverlay)"
+						  Lines="@(_MauimazingOverlayLine)"
+						  Overwrite="true"
+						  WriteOnlyWhenDifferent="true" />
+
+		<ItemGroup>
+			<AndroidManifestOverlay Include="$(_MauimazingLauncherAliasOverlay)" />
+			<FileWrites Include="$(_MauimazingLauncherAliasOverlay)" />
+		</ItemGroup>
+
+		<!--
+			The manifest merger only runs again when one of its own inputs changes, and the overlay isn't one of them.
+			A merged manifest without the aliases, for example from a build with another manifest merger, is deleted
+			here so that the merger writes it again. The next target does the same for one that is older than the
+			overlay.
+		-->
+		<XmlPeek Condition="Exists('$(_MauimazingMergedManifest)')"
+				 XmlInputPath="$(_MauimazingMergedManifest)"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity-alias[@android:name='$(_MauimazingPrimaryAlias)']/@android:name">
+			<Output TaskParameter="Result" ItemName="_MauimazingExistingPrimaryAlias" />
+		</XmlPeek>
+		<Delete Files="$(_MauimazingMergedManifest)"
+				Condition="Exists('$(_MauimazingMergedManifest)') and '@(_MauimazingExistingPrimaryAlias)' == ''" />
+	</Target>
+
+	<Target Name="_MauimazingDeleteOutdatedMergedManifest"
+			AfterTargets="_MauimazingWriteLauncherAliasOverlay"
+			Condition="'$(_MauimazingAppIconPlatform)' == 'android' and '$(AndroidApplication)' == 'true' and '@(MauimazingAlternateIcon)' != ''"
+			Inputs="$(_MauimazingLauncherAliasOverlay)"
+			Outputs="$(_MauimazingMergedManifest)">
+		<Delete Files="$(_MauimazingMergedManifest)" />
+	</Target>
+
+	<Target Name="_MauimazingCheckLauncherAliases"
+			Condition="'$(_MauimazingAppIconPlatform)' == 'android' and '$(AndroidApplication)' == 'true' and '@(MauimazingAlternateIcon)' != ''">
+		<PropertyGroup>
+			<_MauimazingMergedManifest>$(IntermediateOutputPath)android\AndroidManifest.xml</_MauimazingMergedManifest>
+		</PropertyGroup>
+
+		<XmlPeek XmlInputPath="$(_MauimazingMergedManifest)"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity-alias[@android:name='$(_MauimazingPrimaryAlias)']/@android:name">
+			<Output TaskParameter="Result" ItemName="_MauimazingMergedPrimaryAlias" />
+		</XmlPeek>
+		<XmlPeek XmlInputPath="$(_MauimazingMergedManifest)"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity[$(_MauimazingLauncherFilterQuery)]/@android:name">
+			<Output TaskParameter="Result" ItemName="_MauimazingMergedLauncherActivity" />
+		</XmlPeek>
+
+		<Error Code="MMAI0005"
+			   Condition="'@(_MauimazingMergedPrimaryAlias->Count())' != '1' or '@(_MauimazingMergedLauncherActivity->Count())' != '0'"
+			   Text="Mauimazing.AppIcon couldn't move the launcher entry of the app to its icon aliases. This version of the package doesn't work with the installed Android SDK. Please report it at https://github.com/mauimazing/Mauimazing.AppIcon/issues." />
+	</Target>
+
+	<!--
+		To start the app, the SDK looks for a launcher component in the manifest, and with the aliases it can pick one
+		that is disabled. This target gives the run targets of the SDK the launcher activity itself, which Android can
+		start whichever icon the app shows. A RunActivity or AndroidLaunchActivity property of the project wins.
+	-->
+	<Target Name="_MauimazingSetLaunchActivity"
+			BeforeTargets="_Run;StartAndroidActivity"
+			Condition="'$(_MauimazingAppIconPlatform)' == 'android' and '$(AndroidApplication)' == 'true' and '@(MauimazingAlternateIcon)' != '' and Exists('$(IntermediateOutputPath)android\AndroidManifest.xml')">
+		<XmlPeek XmlInputPath="$(IntermediateOutputPath)android\AndroidManifest.xml"
+				 Namespaces="$(_MauimazingAndroidNamespace)"
+				 Query="/manifest/application/activity-alias[@android:name='$(_MauimazingPrimaryAlias)']/@android:targetActivity">
+			<Output TaskParameter="Result" PropertyName="_MauimazingLaunchActivity" />
+		</XmlPeek>
+		<PropertyGroup Condition="'$(_MauimazingLaunchActivity)' != ''">
+			<RunActivity Condition="'$(RunActivity)' == ''">$(_MauimazingLaunchActivity)</RunActivity>
+			<AndroidLaunchActivity Condition="'$(AndroidLaunchActivity)' == ''">$(_MauimazingLaunchActivity)</AndroidLaunchActivity>
+		</PropertyGroup>
 	</Target>
 
 </Project>

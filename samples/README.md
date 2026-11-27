@@ -15,10 +15,11 @@ The interesting code is in these places:
 | ---- | ------------ |
 | [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items |
 | [`Platforms/iOS/AppIcons.xcassets`](Mauimazing.AppIcon.Sample/Platforms/iOS/AppIcons.xcassets) | Has one app icon set for each alternate icon, each with a 1024×1024 PNG |
+| [`Platforms/Android/Resources`](Mauimazing.AppIcon.Sample/Platforms/Android/Resources) | Has one adaptive icon for each alternate icon in `mipmap-anydpi-v26`, which puts the foreground of the primary icon on another background colour, and PNG files for Android 7.1 and older |
 | [`MauiProgram.cs`](Mauimazing.AppIcon.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingAppIcon()` |
 | [`MainViewModel.cs`](Mauimazing.AppIcon.Sample/MainViewModel.cs) | Gets `IAppIconSwitcher` injected, lists the icons and switches between them |
 
-On Android, the app only shows that the plugin doesn't switch icons there yet.
+On Android, open the app with its home screen icon to see what your users get: on recent Android versions, the change from the primary icon to an alternate icon closes the app, and the home screen shows the new icon. When you start the app with `dotnet build -t:Run`, it stays open, because the command starts the main activity and not the home screen entry.
 
 ## Requirements
 

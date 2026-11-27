@@ -15,9 +15,9 @@ public interface IAppIconSwitcher
 	/// </summary>
 	/// <remarks>
 	/// On iOS and Mac Catalyst, the value is what the system reports. iOS reports <see langword="true"/> only when the
-	/// app declares at least one alternate icon. macOS reports <see langword="false"/> for Mac Catalyst apps. Always
-	/// <see langword="false"/> on Android, which the plugin doesn't support yet, and on Windows, which has no alternate
-	/// app icons.
+	/// app declares at least one alternate icon. macOS reports <see langword="false"/> for Mac Catalyst apps. On
+	/// Android, the value is <see langword="true"/> when the app declares at least one alternate icon. Always
+	/// <see langword="false"/> on Windows, which has no alternate app icons.
 	/// </remarks>
 	bool IsSupported { get; }
 
@@ -58,12 +58,18 @@ public interface IAppIconSwitcher
 	/// <remarks>
 	/// <para>
 	/// iOS tells the user about every change with an alert, which the app can neither hide nor change. The task
-	/// completes when the user has closed the alert.
+	/// completes when the user has closed the alert. The app has to be active in the foreground, and only one change
+	/// can run at a time.
 	/// </para>
 	/// <para>
-	/// The app has to be active in the foreground, and only one change can run at a time. When
-	/// <paramref name="name"/> is already the current icon, the method does nothing and iOS shows no alert. You can
-	/// call this method from any thread.
+	/// Android changes the icon without telling the user. On recent Android versions, a change from the primary icon
+	/// to an alternate icon closes the app when the user opened it with the primary icon, because Android removes the
+	/// task of a home screen entry that goes away. The process keeps running, and the user opens the app again with
+	/// the new icon. A change between alternate icons or back to the primary icon keeps the app open.
+	/// </para>
+	/// <para>
+	/// When <paramref name="name"/> is already the current icon, the method does nothing and iOS shows no alert. You
+	/// can call this method from any thread.
 	/// </para>
 	/// </remarks>
 	/// <exception cref="ArgumentException">
@@ -73,7 +79,7 @@ public interface IAppIconSwitcher
 	/// The app can't change its icon on this device. <see cref="IsSupported"/> is <see langword="false"/>.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
-	/// Another change is still in progress, or the app isn't active in the foreground.
+	/// On iOS, another change is still in progress, or the app isn't active in the foreground.
 	/// </exception>
 	/// <exception cref="AppIconException">The system couldn't change the icon.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>

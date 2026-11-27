@@ -30,7 +30,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- One item for each alternate icon. On iOS, the name is an app icon set in Platforms/iOS/AppIcons.xcassets. -->
+		<!--
+			One item for each alternate icon. On iOS, the name is an app icon set in Platforms/iOS/AppIcons.xcassets.
+			On Android, it's a mipmap resource in Platforms/Android/Resources.
+		-->
 		<MauimazingAlternateIcon Include="forest" />
 		<MauimazingAlternateIcon Include="midnight" />
 		<MauimazingAlternateIcon Include="sunset" />
