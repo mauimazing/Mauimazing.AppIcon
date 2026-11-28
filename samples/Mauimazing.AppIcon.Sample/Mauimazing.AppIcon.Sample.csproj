@@ -31,12 +31,12 @@
 
 	<ItemGroup>
 		<!--
-			One item for each alternate icon. On iOS, the name is an app icon set in Platforms/iOS/AppIcons.xcassets.
-			On Android, it's a mipmap resource in Platforms/Android/Resources.
+			One item for each alternate icon. The package makes every size for Android and iOS from the File, here the
+			foreground of the primary icon on another background colour.
 		-->
-		<MauimazingAlternateIcon Include="forest" />
-		<MauimazingAlternateIcon Include="midnight" />
-		<MauimazingAlternateIcon Include="sunset" />
+		<MauimazingAlternateIcon Include="forest" File="Resources\AppIcon\appiconfg.svg" Color="#2B8A3E" />
+		<MauimazingAlternateIcon Include="midnight" File="Resources\AppIcon\appiconfg.svg" Color="#1B2A49" />
+		<MauimazingAlternateIcon Include="sunset" File="Resources\AppIcon\appiconfg.svg" Color="#E8590C" />
 	</ItemGroup>
 
 	<ItemGroup>

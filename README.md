@@ -11,6 +11,7 @@ Alternate app icons for .NET MAUI. One `IAppIconSwitcher` API to switch the home
 
 - **One API for every platform.** Shared code uses `IAppIconSwitcher` and needs no `#if` blocks.
 - **Icons declared once.** One `MauimazingAlternateIcon` item in the project file for each icon. The package writes the entries in `Info.plist` and in the Android app manifest for you.
+- **Icons from one image.** Give an icon an SVG, and the package makes every size for Android and iOS with the .NET MAUI image pipeline, like `MauiIcon` does for the primary icon.
 - **Support detection.** `IsSupported` tells you whether the app can change its icon on the device, so you only show an icon picker where it works.
 - **Checked names.** `AvailableIcons` lists the icons that the app declares, and `SetIconAsync` only passes those names to the system.
 - **Dependency injection or static access.** Register with `UseMauimazingAppIcon()` and inject `IAppIconSwitcher`, or use `AppIconSwitcher.Default`.
@@ -60,27 +61,69 @@ await AppIconSwitcher.Default.SetIconAsync("sunset");
 
 ## Declare your icons
 
-An app can only switch to icons that are part of the app, so you declare them at build time.
+An app can only switch to icons that are part of the app, so you declare them at build time. Add one `MauimazingAlternateIcon` item for each alternate icon to the project file of your app. The primary icon of the app needs no item.
 
-1. Add one `MauimazingAlternateIcon` item for each alternate icon to the project file of your app. The primary icon of the app needs no item.
+```xml
+<ItemGroup>
+    <MauimazingAlternateIcon Include="sunset" File="Resources\AppIcon\sunset.svg" />
+    <MauimazingAlternateIcon Include="forest" File="Resources\AppIcon\forest.svg" />
+</ItemGroup>
+```
 
-   ```xml
-   <ItemGroup>
-       <MauimazingAlternateIcon Include="sunset" />
-       <MauimazingAlternateIcon Include="forest" />
-   </ItemGroup>
-   ```
+- **`Include`** is the name of the icon, which you pass to `SetIconAsync`. A name starts with a lowercase letter, ends with a lowercase letter or a digit, and has only lowercase letters, digits and underscores, like the names of .NET MAUI images. Other names fail the build with the error `MMAI0001`.
+- **`File`** is the image of the icon. The package makes the icon from it in every size that Android and iOS need.
 
-   A name starts with a lowercase letter and has only lowercase letters, digits and underscores, like the names of .NET MAUI images. Other names fail the build with the error `MMAI0001`.
+The package does the rest when you build, so you edit neither `Info.plist` nor `AndroidManifest.xml`:
 
-2. On iOS, add an app icon set with the same name to an asset catalog in `Platforms/iOS`. A 1024×1024 PNG is enough, because the build creates the other sizes:
+- **iOS:** it adds the icon sets to the app and lists them in `Info.plist` under `CFBundleAlternateIcons`.
+- **Android:** it moves the home screen entry of your main activity to `activity-alias` elements in the app manifest: one for the primary icon, and one with `android:icon="@mipmap/<name>"` for each alternate icon. `MainLauncher = true` stays on your activity, and intents that name the activity work as before.
+
+### Icons from an image
+
+The package makes the icons with the image pipeline of .NET MAUI, which also makes the primary icon of your app from its `MauiIcon` item. An SVG gives the sharpest icons, and a large PNG works too. The item takes the metadata of [`MauiIcon`](https://learn.microsoft.com/dotnet/maui/user-interface/images/app-icons), with the same meaning:
+
+| Metadata | What it does |
+| --- | --- |
+| `File` | The image of the icon. With a `ForegroundFile`, it's the background of the icon |
+| `ForegroundFile` | An image that the build draws over the `File`. On Android, the two are the layers of an adaptive icon |
+| `Color` | The colour behind the images, which shows where they are transparent |
+| `TintColor` | The colour that the build draws the foreground in |
+| `ForegroundScale` | The size of the foreground, for example `0.65` for 65% |
+
+This makes one logo with a transparent background enough for several icons:
+
+```xml
+<ItemGroup>
+    <MauimazingAlternateIcon Include="sunset" File="Resources\AppIcon\logo.svg" Color="#E8590C" />
+    <MauimazingAlternateIcon Include="forest" File="Resources\AppIcon\logo.svg" Color="#2B8A3E" />
+    <MauimazingAlternateIcon Include="gold" File="Resources\AppIcon\gold.svg" ForegroundFile="Resources\AppIcon\logo.svg" TintColor="#000000" />
+</ItemGroup>
+```
+
+- **Changes show up in the next build.** When you change the image or the metadata of an icon, the package makes the icon again. You don't have to clean the project.
+- **Names are shared with your images.** An icon can't have the name of one of your `MauiImage` files, because .NET MAUI makes both and wants every name once.
+- **The image pipeline has to be there.** Every app with `UseMaui` has it. An app without `UseMaui` sets the `UseMauiAssets` property to `true`.
+
+When the `File` or the `ForegroundFile` doesn't exist, the build fails with the error `MMAI0006`.
+
+### Icons that you make yourself
+
+Leave out `File` when you have an icon in the formats of the platforms already, or when you need what the image pipeline doesn't make, such as dark and tinted variants on iOS. The app then brings the icon for each platform under the name of the item. Both kinds of item work in the same app.
+
+```xml
+<ItemGroup>
+    <MauimazingAlternateIcon Include="midnight" />
+</ItemGroup>
+```
+
+1. On iOS, add an app icon set with the same name to an asset catalog in `Platforms/iOS`. A 1024×1024 PNG is enough, because the build creates the other sizes:
 
    ```text
    Platforms/iOS/AppIcons.xcassets/
        Contents.json
-       sunset.appiconset/
+       midnight.appiconset/
            Contents.json
-           sunset.png
+           midnight.png
    ```
 
    `Contents.json` of the catalog:
@@ -96,47 +139,47 @@ An app can only switch to icons that are part of the app, so you declare them at
    ```json
    {
      "images" : [
-       { "filename" : "sunset.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
+       { "filename" : "midnight.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
      ],
      "info" : { "author" : "xcode", "version" : 1 }
    }
    ```
 
-3. On Android, add an icon resource with the same name to the `mipmap` folders in `Platforms/Android/Resources`. An [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) is the usual choice:
+   When an item has no icon set of the same name, the build fails with "Can't find the AlternateAppIcon".
+
+2. On Android, add an icon resource with the same name to the `mipmap` folders in `Platforms/Android/Resources`. An [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) is the usual choice:
 
    ```text
    Platforms/Android/Resources/
        mipmap-anydpi-v26/
-           sunset.xml
+           midnight.xml
        mipmap-mdpi/
-           sunset.png
+           midnight.png
        mipmap-hdpi/
-           sunset.png
+           midnight.png
        ...
    ```
 
-   `sunset.xml`:
+   `midnight.xml`:
 
    ```xml
    <?xml version="1.0" encoding="utf-8"?>
    <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-       <background android:drawable="@color/sunset_background" />
-       <foreground android:drawable="@mipmap/sunset_foreground" />
+       <background android:drawable="@color/midnight_background" />
+       <foreground android:drawable="@mipmap/midnight_foreground" />
    </adaptive-icon>
    ```
 
    The PNG files are the icon on Android 7.1 and older, which has no adaptive icons: 48, 72, 96, 144 and 192 pixels for `mdpi`, `hdpi`, `xhdpi`, `xxhdpi` and `xxxhdpi`. You can leave them out when your app needs Android 8.0 (API 26) or newer.
 
-The package does the rest when you build, so you edit neither `Info.plist` nor `AndroidManifest.xml`:
-
-- **iOS:** it adds the icon sets to the app and lists them in `Info.plist` under `CFBundleAlternateIcons`. When an item has no icon set of the same name, the build fails with "Can't find the AlternateAppIcon".
-- **Android:** it moves the home screen entry of your main activity to `activity-alias` elements in the app manifest: one for the primary icon, and one with `android:icon="@mipmap/<name>"` for each alternate icon. `MainLauncher = true` stays on your activity, and intents that name the activity work as before. When an item has no resource of the same name, the build fails with `APT2260` "resource mipmap/<name> not found".
+   When an item has no resource of the same name, the build fails with `APT2260` "resource mipmap/<name> not found".
 
 ### Build errors
 
 | Error | What happened |
 | --- | --- |
 | `MMAI0001` | The name of an alternate icon isn't valid |
+| `MMAI0006` | The `File` or the `ForegroundFile` of an alternate icon doesn't exist |
 | `MMAI0002` | Android: the project sets `AndroidManifestMerger` to a value other than `manifestmerger.jar`, which is the default |
 | `MMAI0003` | Android: the app has no launcher activity. Set `MainLauncher = true` on your main activity |
 | `MMAI0004` | Android: the app has more than one launcher activity |
@@ -214,7 +257,7 @@ The [sample README](https://github.com/mauimazing/Mauimazing.AppIcon/blob/main/s
 - [x] `CurrentIcon` and `AvailableIcons`
 - [x] Sample app with three icons
 - [x] Switch icons on Android with generated `activity-alias` entries
-- [ ] Generate the icon sizes from an SVG with the .NET MAUI icon pipeline
+- [x] Generate the icon sizes from an SVG with the .NET MAUI icon pipeline
 
 ## Versioning and releases
 

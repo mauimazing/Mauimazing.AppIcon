@@ -3,13 +3,17 @@
 	<!--
 		Alternate app icons are declared once in the app project, for every platform:
 
-		  <MauimazingAlternateIcon Include="winter" />
+		  <MauimazingAlternateIcon Include="winter" File="Resources\AppIcon\winter.svg" />
+		  <MauimazingAlternateIcon Include="summer" />
 
 		iOS: each item becomes an AlternateAppIcon item of the iOS SDK. The build then adds the app icon set of that name
 		from the asset catalogs of the app and lists it under CFBundleAlternateIcons in Info.plist.
 
 		Android: the launcher entry of the app moves from its launcher activity to activity-alias elements in the app
 		manifest, one for the primary icon and one for each item. The alias of an item shows the icon @mipmap/<name>.
+
+		An item with a File gets its app icon set and its mipmap resources from the image pipeline of .NET MAUI, which
+		makes them from that file. An item without a File uses the assets of that name in the app project.
 	-->
 	<PropertyGroup>
 		<_MauimazingAppIconPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_MauimazingAppIconPlatform>
@@ -19,13 +23,77 @@
 		<AlternateAppIcon Include="@(MauimazingAlternateIcon)" />
 	</ItemGroup>
 
-	<!-- The same name has to work as an asset name on every platform, so it follows the rule of .NET MAUI image names. -->
+	<!--
+		.NET MAUI makes an app icon in every size from each MauiIcon item, and names it after the Link of the item. An
+		alternate icon with a File becomes such an item and keeps its other metadata, so ForegroundFile, Color,
+		TintColor, ForegroundScale and BaseSize mean what they mean on MauiIcon. This happens only on the platforms
+		where an app can switch icons, so the others get no icons that they can't use.
+	-->
+	<ItemGroup Condition="'$(_MauimazingAppIconPlatform)' == 'ios' or '$(_MauimazingAppIconPlatform)' == 'android'">
+		<_MauimazingGeneratedIcon Include="@(MauimazingAlternateIcon->HasMetadata('File'))" IconName="%(Identity)" />
+		<MauiIcon Include="@(_MauimazingGeneratedIcon->'%(File)')" Link="%(IconName)" />
+	</ItemGroup>
+
+	<!--
+		The same name has to work as an asset name on every platform, so it follows the rule of .NET MAUI image names.
+		The target also runs before the image pipeline of .NET MAUI, which would report a wrong name or a missing file
+		without the name of the item.
+	-->
 	<Target Name="_MauimazingValidateAlternateIcons"
-			BeforeTargets="BeforeBuild"
+			BeforeTargets="ResizetizeCollectItems;BeforeBuild"
 			Condition="'@(MauimazingAlternateIcon)' != ''">
 		<Error Code="MMAI0001"
-			   Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(MauimazingAlternateIcon.Identity)', '^[a-z][a-z0-9_]*$'))"
-			   Text="The alternate icon name '%(MauimazingAlternateIcon.Identity)' isn't valid. A name starts with a lowercase letter and has only lowercase letters, digits and underscores." />
+			   Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(MauimazingAlternateIcon.Identity)', '^[a-z]([a-z0-9_]*[a-z0-9])?$'))"
+			   Text="The alternate icon name '%(MauimazingAlternateIcon.Identity)' isn't valid. A name starts with a lowercase letter, ends with a lowercase letter or a digit, and has only lowercase letters, digits and underscores." />
+		<Error Code="MMAI0006"
+			   Condition="'%(MauimazingAlternateIcon.File)' != '' and !Exists('%(MauimazingAlternateIcon.File)')"
+			   Text="The file '%(MauimazingAlternateIcon.File)' of the alternate icon '%(MauimazingAlternateIcon.Identity)' doesn't exist." />
+		<Error Code="MMAI0006"
+			   Condition="'%(MauimazingAlternateIcon.File)' != '' and '%(MauimazingAlternateIcon.ForegroundFile)' != '' and !Exists('%(MauimazingAlternateIcon.ForegroundFile)')"
+			   Text="The foreground file '%(MauimazingAlternateIcon.ForegroundFile)' of the alternate icon '%(MauimazingAlternateIcon.Identity)' doesn't exist." />
+	</Target>
+
+	<!--
+		The image pipeline of .NET MAUI makes an app icon again only when its image file is newer than the icon that it
+		made before. A new Color, or another image file with an older date, would leave the icon of the last build in
+		the app. The two targets below keep a list of the generated icons with their metadata and the dates of their
+		image files. When the list changes, they delete the icons that the pipeline made, so that it makes them again.
+	-->
+	<Target Name="_MauimazingWriteGeneratedIconList"
+			Condition="'@(_MauimazingGeneratedIcon)' != '' and '$(_MauiIntermediateImages)' != ''">
+		<PropertyGroup>
+			<_MauimazingGeneratedIconList>$(IntermediateOutputPath)Mauimazing.AppIcon.icons</_MauimazingGeneratedIconList>
+			<_MauimazingGeneratedIconStamp>$(IntermediateOutputPath)Mauimazing.AppIcon.icons.stamp</_MauimazingGeneratedIconStamp>
+		</PropertyGroup>
+		<ItemGroup>
+			<_MauimazingGeneratedIconFile Include="@(_MauimazingGeneratedIcon->'%(File)');@(_MauimazingGeneratedIcon->'%(ForegroundFile)')" />
+			<_MauimazingGeneratedIconLine Include="@(_MauimazingGeneratedIcon->'%(Identity) | %(File) | %(ForegroundFile) | %(Color) | %(TintColor) | %(ForegroundScale) | %(BaseSize) | %(Resize)')" />
+			<_MauimazingGeneratedIconLine Include="@(_MauimazingGeneratedIconFile->Distinct()->'%(FullPath) | %(ModifiedTime)')" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_MauimazingGeneratedIconList)"
+						  Lines="@(_MauimazingGeneratedIconLine)"
+						  Overwrite="true"
+						  WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<FileWrites Include="$(_MauimazingGeneratedIconList);$(_MauimazingGeneratedIconStamp)" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="_MauimazingDeleteOutdatedIcons"
+			BeforeTargets="ResizetizeImages"
+			DependsOnTargets="_MauimazingWriteGeneratedIconList"
+			Condition="'@(_MauimazingGeneratedIcon)' != '' and '$(_MauiIntermediateImages)' != ''"
+			Inputs="$(_MauimazingGeneratedIconList)"
+			Outputs="$(_MauimazingGeneratedIconStamp)">
+		<ItemGroup>
+			<_MauimazingOutdatedIcon Include="$(_MauiIntermediateImages)mipmap-*\%(_MauimazingGeneratedIcon.Identity).*" />
+			<_MauimazingOutdatedIcon Include="$(_MauiIntermediateImages)mipmap-*\%(_MauimazingGeneratedIcon.Identity)_background.*" />
+			<_MauimazingOutdatedIcon Include="$(_MauiIntermediateImages)mipmap-*\%(_MauimazingGeneratedIcon.Identity)_foreground.*" />
+			<_MauimazingOutdatedIcon Include="$(_MauiIntermediateImages)mipmap-*\%(_MauimazingGeneratedIcon.Identity)_round.*" />
+			<_MauimazingOutdatedIcon Include="$(_MauiIntermediateImages)Assets.xcassets\%(_MauimazingGeneratedIcon.Identity).appiconset\*" />
+		</ItemGroup>
+		<Delete Files="@(_MauimazingOutdatedIcon)" />
+		<Touch Files="$(_MauimazingGeneratedIconStamp)" AlwaysCreate="true" />
 	</Target>
 
 	<!--

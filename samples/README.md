@@ -13,9 +13,8 @@ The interesting code is in these places:
 
 | File | What it does |
 | ---- | ------------ |
-| [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items |
-| [`Platforms/iOS/AppIcons.xcassets`](Mauimazing.AppIcon.Sample/Platforms/iOS/AppIcons.xcassets) | Has one app icon set for each alternate icon, each with a 1024×1024 PNG |
-| [`Platforms/Android/Resources`](Mauimazing.AppIcon.Sample/Platforms/Android/Resources) | Has one adaptive icon for each alternate icon in `mipmap-anydpi-v26`, which puts the foreground of the primary icon on another background colour, and PNG files for Android 7.1 and older |
+| [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items. Each item has a `File` and a `Color`, and the package makes the icon in every size for Android and iOS from them |
+| [`Resources/AppIcon/appiconfg.svg`](Mauimazing.AppIcon.Sample/Resources/AppIcon/appiconfg.svg) | Is the `File` of all three alternate icons: the foreground of the primary icon, which each icon puts on another background colour |
 | [`MauiProgram.cs`](Mauimazing.AppIcon.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingAppIcon()` |
 | [`MainViewModel.cs`](Mauimazing.AppIcon.Sample/MainViewModel.cs) | Gets `IAppIconSwitcher` injected, lists the icons and switches between them |
 
