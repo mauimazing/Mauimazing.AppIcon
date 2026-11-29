@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     name: Build, test and pack
+    # Windows can compile the Android, iOS, Mac Catalyst and Windows targets of a library without a Mac.
     runs-on: windows-latest
 
     steps:
