@@ -13,7 +13,7 @@ The interesting code is in these places:
 
 | File | What it does |
 | ---- | ------------ |
-| [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items. Each item has a `File` and a `Color`, and the package makes the icon in every size for Android and iOS from them |
+| [`Mauimazing.AppIcon.Sample.csproj`](Mauimazing.AppIcon.Sample/Mauimazing.AppIcon.Sample.csproj) | Declares the alternate icons `forest`, `midnight` and `sunset` with `MauimazingAlternateIcon` items. Each item has a `File` and a `Color`, and the package makes the icon in every size for Android and iOS from them. On Android, a `ForegroundScale` keeps the turtle inside the part of an adaptive icon that the home screen shows |
 | [`Resources/AppIcon/appiconfg.svg`](Mauimazing.AppIcon.Sample/Resources/AppIcon/appiconfg.svg) | Is the `File` of all three alternate icons: the foreground of the primary icon, which each icon puts on another background colour |
 | [`MauiProgram.cs`](Mauimazing.AppIcon.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingAppIcon()` |
 | [`MainViewModel.cs`](Mauimazing.AppIcon.Sample/MainViewModel.cs) | Gets `IAppIconSwitcher` injected, lists the icons and switches between them |
@@ -61,4 +61,4 @@ The sample uses a project reference so it always builds against the latest libra
 dotnet add package Mauimazing.AppIcon
 ```
 
-Then follow [Getting started](../README.md#getting-started) in the main README.
+Then follow [Installation](../README.md#installation) and [Usage](../README.md#usage) in the main README.

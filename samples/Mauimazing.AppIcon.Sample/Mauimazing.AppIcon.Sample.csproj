@@ -24,9 +24,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-		<MauiFont Include="Resources\Fonts\*" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#09A785" />
+		<!-- Android shows the middle two thirds of an adaptive icon, so the turtle is drawn at two thirds of its size there. -->
+		<MauiIcon Update="Resources\AppIcon\appicon.svg" ForegroundScale="0.667" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#09A785" BaseSize="128,128" />
+		<MauiFont Include="Resources\Fonts\*.ttf" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -37,6 +39,8 @@
 		<MauimazingAlternateIcon Include="forest" File="Resources\AppIcon\appiconfg.svg" Color="#2B8A3E" />
 		<MauimazingAlternateIcon Include="midnight" File="Resources\AppIcon\appiconfg.svg" Color="#1B2A49" />
 		<MauimazingAlternateIcon Include="sunset" File="Resources\AppIcon\appiconfg.svg" Color="#E8590C" />
+		<!-- The alternate icons get the same size on Android as the primary icon above. -->
+		<MauimazingAlternateIcon Update="@(MauimazingAlternateIcon)" ForegroundScale="0.667" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
 	</ItemGroup>
 
 	<ItemGroup>
