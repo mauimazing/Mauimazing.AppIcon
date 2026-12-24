@@ -17,7 +17,7 @@
 	<PropertyGroup Label="Package">
 		<PackageId>Com.Mauimazing.AppIcon</PackageId>
 		<!-- Managed by release-please. Do not edit by hand. -->
-		<VersionPrefix>0.0.0</VersionPrefix> <!-- x-release-please-version -->
+		<VersionPrefix>0.1.0</VersionPrefix> <!-- x-release-please-version -->
 		<Title>Mauimazing.AppIcon</Title>
 		<Description>Alternate app icons for .NET MAUI: switch the home screen icon of your app at runtime for seasonal, themed or premium icons. IAppIconSwitcher API for Android and iOS with dependency injection support.</Description>
 		<PackageTags>maui;dotnet-maui;app-icon;alternate-icons;alternate-app-icon;dynamic-icon;icon;launcher-icon;activity-alias;ios;android;mauimazing</PackageTags>
