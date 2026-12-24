@@ -15,6 +15,7 @@
 	</PropertyGroup>
 
 	<PropertyGroup Label="Package">
+		<PackageId>Com.Mauimazing.AppIcon</PackageId>
 		<!-- Managed by release-please. Do not edit by hand. -->
 		<VersionPrefix>0.0.0</VersionPrefix> <!-- x-release-please-version -->
 		<Title>Mauimazing.AppIcon</Title>
@@ -28,7 +29,7 @@
 
 	<ItemGroup>
 		<!-- NuGet imports these targets into every app that references the package, directly or through another project. -->
-		<None Include="buildTransitive\Mauimazing.AppIcon.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\Com.Mauimazing.AppIcon.targets" Pack="true" PackagePath="buildTransitive" />
 	</ItemGroup>
 
 	<ItemGroup>

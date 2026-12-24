@@ -1,6 +1,6 @@
 # Mauimazing.AppIcon
 
-[![NuGet](https://img.shields.io/nuget/v/Mauimazing.AppIcon)](https://www.nuget.org/packages/Mauimazing.AppIcon)
+[![NuGet](https://img.shields.io/nuget/v/Com.Mauimazing.AppIcon)](https://www.nuget.org/packages/Com.Mauimazing.AppIcon)
 [![CI](https://github.com/mauimazing/Mauimazing.AppIcon/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.AppIcon/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.AppIcon/blob/main/LICENSE)
 
@@ -43,7 +43,7 @@ The [`samples`](https://github.com/mauimazing/Mauimazing.AppIcon/tree/main/sampl
 ## Installation
 
 ```shell
-dotnet add package Mauimazing.AppIcon
+dotnet add package Com.Mauimazing.AppIcon
 ```
 
 Register the plugin in `MauiProgram.cs`:

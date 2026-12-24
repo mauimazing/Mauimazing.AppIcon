@@ -51,12 +51,12 @@
 	<ItemGroup>
 		<!--
 			The sample references the library source so you can test changes straight away.
-			In your own app, install the NuGet package instead: dotnet add package Mauimazing.AppIcon
+			In your own app, install the NuGet package instead: dotnet add package Com.Mauimazing.AppIcon
 		-->
 		<ProjectReference Include="..\..\src\Mauimazing.AppIcon\Mauimazing.AppIcon.csproj" />
 	</ItemGroup>
 
 	<!-- The NuGet package brings its build targets along. A project reference doesn't, so the sample imports them here. -->
-	<Import Project="..\..\src\Mauimazing.AppIcon\buildTransitive\Mauimazing.AppIcon.targets" />
+	<Import Project="..\..\src\Mauimazing.AppIcon\buildTransitive\Com.Mauimazing.AppIcon.targets" />
 
 </Project>

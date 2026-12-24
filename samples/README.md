@@ -58,7 +58,7 @@ The app opens in the default simulator. To pick a different one, find its UDID w
 The sample uses a project reference so it always builds against the latest library source, and imports the build targets of the package by hand at the end of its project file. In your own app, install the NuGet package instead, which brings the build targets along:
 
 ```shell
-dotnet add package Mauimazing.AppIcon
+dotnet add package Com.Mauimazing.AppIcon
 ```
 
 Then follow [Installation](../README.md#installation) and [Usage](../README.md#usage) in the main README.
